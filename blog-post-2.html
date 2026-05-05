@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>前端工程化实践 - 张明的博客</title>
+  <meta name="description" content="将一个中大型项目从 Webpack 迁移到 Vite 的完整过程与踩坑经验。">
+  <meta name="theme-color" content="#2563eb">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="preload" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" as="style">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+  <!-- Navigation -->
+  <nav class="navbar" id="navbar">
+    <div class="container nav-container">
+      <a href="index.html" class="nav-logo">Portfolio</a>
+      <button class="nav-toggle" id="nav-toggle" aria-label="Toggle navigation">
+        <span class="hamburger"></span>
+      </button>
+      <ul class="nav-menu" id="nav-menu">
+        <li><a href="index.html#hero" class="nav-link" data-i18n="nav.home">首页</a></li>
+        <li><a href="index.html#projects" class="nav-link" data-i18n="nav.projects">项目经历</a></li>
+        <li><a href="index.html#skills" class="nav-link" data-i18n="nav.skills">技能</a></li>
+        <li><a href="blog.html" class="nav-link active" data-i18n="nav.blog">博客</a></li>
+        <li><a href="index.html#contact" class="nav-link" data-i18n="nav.contact">联系方式</a></li>
+      </ul>
+      <button class="lang-toggle" id="lang-toggle" aria-label="Switch language">EN</button>
+      <button class="theme-toggle" id="theme-toggle" aria-label="切换深色模式">
+        <svg class="theme-icon theme-icon--sun" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+        <svg class="theme-icon theme-icon--moon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+      </button>
+    </div>
+  </nav>
+
+  <!-- Blog Post -->
+  <article class="post">
+    <div class="container">
+      <header class="post-header">
+        <a href="blog.html" class="post-back" data-i18n="blog.back">&larr; 返回博客</a>
+        <h1 class="post-title">前端工程化实践：从 Webpack 到 Vite 的迁移之路</h1>
+        <div class="post-meta">
+          <time datetime="2026-02-15">2026 年 2 月 15 日</time>
+          <span class="post-meta-sep">&middot;</span>
+          <span class="post-tag">工程化</span>
+          <span class="post-meta-sep">&middot;</span>
+          <span>约 10 分钟阅读</span>
+        </div>
+      </header>
+
+      <div class="post-content">
+        <p>随着项目规模增长到 200+ 页面、500+ 组件，Webpack 的冷启动时间超过 30 秒，HMR 延迟达到 3-5 秒，严重影响开发效率。本文记录了将项目从 Webpack 5 迁移到 Vite 的完整过程。</p>
+
+        <h2>为什么选择 Vite？</h2>
+        <p>在评估构建工具时，我们考虑了 Vite、Turbopack 和 esbuild。最终选择 Vite 基于以下原因：</p>
+        <ul>
+          <li>基于原生 ESM，开发环境无需打包，冷启动接近即时</li>
+          <li>Rollup 构建生产产物，Tree Shaking 效果优秀</li>
+          <li>插件生态成熟，兼容大部分 Rollup 插件</li>
+          <li>社区活跃，Vue 和 React 项目均有良好支持</li>
+        </ul>
+
+        <h2>迁移策略</h2>
+        <p>我们采用渐进式迁移，而非一步到位。整个过程分为三个阶段：</p>
+
+        <h3>阶段一：基础设施准备</h3>
+        <p>首先确保项目的模块系统兼容 ESM：</p>
+        <ul>
+          <li>将所有 <code>require()</code> 替换为 <code>import</code></li>
+          <li>确保第三方库支持 ESM（大部分现代库已支持）</li>
+          <li>更新 tsconfig.json 中的 module 配置为 ESNext</li>
+        </ul>
+
+        <h3>阶段二：Vite 配置迁移</h3>
+        <p>将 Webpack 的核心配置映射到 Vite：</p>
+        <pre><code>// vite.config.ts
+import { defineConfig } from 'vite';
+import react from '@vitejs/plugin-react';
+import path from 'path';
+
+export default defineConfig({
+  plugins: [react()],
+  resolve: {
+    alias: {
+      '@': path.resolve(__dirname, 'src'),
+    },
+  },
+  server: {
+    port: 3000,
+    proxy: {
+      '/api': {
+        target: 'http://localhost:8080',
+        changeOrigin: true,
+      },
+    },
+  },
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          vendor: ['react', 'react-dom'],
+          echarts: ['echarts'],
+        },
+      },
+    },
+  },
+});</code></pre>
+
+        <h3>阶段三：插件替换</h3>
+        <p>Webpack 中使用的插件需要找到 Vite 对应方案：</p>
+        <ul>
+          <li><code>html-webpack-plugin</code> → Vite 内置的 HTML 处理</li>
+          <li><code>mini-css-extract-plugin</code> → Vite 内置 CSS 提取</li>
+          <li><code>copy-webpack-plugin</code> → <code>vite-plugin-static-copy</code></li>
+          <li><code>DefinePlugin</code> → Vite 的 <code>define</code> 配置</li>
+        </ul>
+
+        <h2>踩坑记录</h2>
+        <h3>CommonJS 依赖问题</h3>
+        <p>部分老旧库只提供 CommonJS 格式，Vite 需要通过 <code>optimizeDeps.include</code> 预构建：</p>
+        <pre><code>export default defineConfig({
+  optimizeDeps: {
+    include: ['lodash', 'moment'],
+  },
+});</code></pre>
+
+        <h3>环境变量差异</h3>
+        <p>Webpack 使用 <code>process.env</code>，Vite 使用 <code>import.meta.env</code>。我们通过一个兼容层来处理：</p>
+        <pre><code>// env-compat.ts
+export const ENV = import.meta.env || process.env;</code></pre>
+
+        <h3>CSS Modules 命名约定</h3>
+        <p>Vite 默认的 CSS Modules 命名格式与 Webpack 不同，需要在配置中统一：</p>
+        <pre><code>export default defineConfig({
+  css: {
+    modules: {
+      localsConvention: 'camelCase',
+    },
+  },
+});</code></pre>
+
+        <h2>迁移成果</h2>
+        <p>迁移完成后，开发体验有了质的提升：</p>
+        <ul>
+          <li><strong>冷启动时间</strong>：32s → 1.5s（提升 95%）</li>
+          <li><strong>HMR 速度</strong>：3-5s → 50-100ms（提升 97%）</li>
+          <li><strong>生产构建</strong>：180s → 45s（提升 75%）</li>
+          <li><strong>产物体积</strong>：减少 12%（得益于更好的 Tree Shaking）</li>
+        </ul>
+
+        <h2>总结</h2>
+        <p>Webpack 到 Vite 的迁移是一个值得投入的工程。虽然迁移过程需要处理一些兼容性问题，但带来的开发效率提升是显著的。建议大型项目在评估迁移时，采用渐进式策略，先在分支上验证，确保测试通过后再合并到主分支。</p>
+      </div>
+    </div>
+  </article>
+
+  <script src="js/main.js"></script>
+</body>
+</html>

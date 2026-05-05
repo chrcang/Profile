@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>React 18 新特性深度解析 - 张明的博客</title>
+  <meta name="description" content="React 18 带来了并发模式、自动批处理、Transitions 等重大改进。">
+  <meta name="theme-color" content="#2563eb">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="preload" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" as="style">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+  <!-- Navigation -->
+  <nav class="navbar" id="navbar">
+    <div class="container nav-container">
+      <a href="index.html" class="nav-logo">Portfolio</a>
+      <button class="nav-toggle" id="nav-toggle" aria-label="Toggle navigation">
+        <span class="hamburger"></span>
+      </button>
+      <ul class="nav-menu" id="nav-menu">
+        <li><a href="index.html#hero" class="nav-link" data-i18n="nav.home">首页</a></li>
+        <li><a href="index.html#projects" class="nav-link" data-i18n="nav.projects">项目经历</a></li>
+        <li><a href="index.html#skills" class="nav-link" data-i18n="nav.skills">技能</a></li>
+        <li><a href="blog.html" class="nav-link active" data-i18n="nav.blog">博客</a></li>
+        <li><a href="index.html#contact" class="nav-link" data-i18n="nav.contact">联系方式</a></li>
+      </ul>
+      <button class="lang-toggle" id="lang-toggle" aria-label="Switch language">EN</button>
+      <button class="theme-toggle" id="theme-toggle" aria-label="切换深色模式">
+        <svg class="theme-icon theme-icon--sun" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+        <svg class="theme-icon theme-icon--moon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+      </button>
+    </div>
+  </nav>
+
+  <!-- Blog Post -->
+  <article class="post">
+    <div class="container">
+      <header class="post-header">
+        <a href="blog.html" class="post-back" data-i18n="blog.back">&larr; 返回博客</a>
+        <h1 class="post-title">React 18 新特性深度解析：从 Concurrent 到 Suspense</h1>
+        <div class="post-meta">
+          <time datetime="2026-03-10">2026 年 3 月 10 日</time>
+          <span class="post-meta-sep">&middot;</span>
+          <span class="post-tag">React</span>
+          <span class="post-meta-sep">&middot;</span>
+          <span>约 8 分钟阅读</span>
+        </div>
+      </header>
+
+      <div class="post-content">
+        <p>React 18 是 React 历史上最重要的一次版本更新，它引入了并发渲染机制，从根本上改变了 React 的工作方式。本文将深入分析这些新特性的原理与实际应用场景。</p>
+
+        <h2>并发模式（Concurrent Mode）</h2>
+        <p>并发模式是 React 18 的核心特性。在传统模式下，React 的渲染是同步且不可中断的——一旦开始渲染，就必须等到完成才能响应用户输入。并发模式允许 React 在渲染过程中暂停、恢复甚至放弃当前渲染，优先处理更高优先级的更新。</p>
+        <p>要启用并发模式，只需将 <code>ReactDOM.render</code> 替换为 <code>ReactDOM.createRoot</code>：</p>
+        <pre><code>// 旧写法
+ReactDOM.render(&lt;App /&gt;, document.getElementById('root'));
+
+// 新写法
+const root = ReactDOM.createRoot(document.getElementById('root'));
+root.render(&lt;App /&gt;);</code></pre>
+
+        <h2>自动批处理（Automatic Batching）</h2>
+        <p>在 React 17 中，只有 React 事件处理函数内的状态更新会被批处理，而在 setTimeout、Promise、原生事件中的更新不会。React 18 将批处理扩展到所有场景：</p>
+        <pre><code>// React 17 中会触发两次渲染，React 18 中只触发一次
+setTimeout(() => {
+  setCount(c => c + 1);
+  setFlag(f => !f);
+  // React 18: 只有一次 re-render
+}, 0);</code></pre>
+        <p>如果确实需要同步刷新，可以使用 <code>flushSync</code> 手动退出批处理。</p>
+
+        <h2>Transitions</h2>
+        <p>Transitions 是 React 18 引入的一个新概念，用于区分紧急更新和非紧急更新。用户输入（如打字、点击）是紧急更新，而 UI 切换（如 Tab 切换、列表过滤）是非紧急更新。</p>
+        <pre><code>function TabContainer() {
+  const [isPending, startTransition] = useTransition();
+  const [tab, setTab] = useState('home');
+
+  function selectTab(nextTab) {
+    startTransition(() => {
+      setTab(nextTab);
+    });
+  }
+
+  return (
+    &lt;div&gt;
+      {isPending && &lt;Spinner /&gt;}
+      &lt;TabContent tab={tab} /&gt;
+    &lt;/div&gt;
+  );
+}</code></pre>
+        <p>使用 <code>startTransition</code> 包裹的更新会被标记为低优先级，在用户输入时可以被中断。</p>
+
+        <h2>Suspense 的进化</h2>
+        <p>Suspense 在 React 18 中得到了大幅增强，现在支持服务端渲染和数据获取场景。结合 <code>useDeferredValue</code>，可以实现优雅的加载状态管理：</p>
+        <pre><code>function SearchResults({ query }) {
+  const deferredQuery = useDeferredValue(query);
+  const isStale = query !== deferredQuery;
+
+  return (
+    &lt;div style={{ opacity: isStale ? 0.7 : 1 }}&gt;
+      &lt;Suspense fallback={&lt;Skeleton /&gt;}&gt;
+        &lt;Results query={deferredQuery} /&gt;
+      &lt;/Suspense&gt;
+    &lt;/div&gt;
+  );
+}</code></pre>
+
+        <h2>新的 Hooks</h2>
+        <p>React 18 新增了几个实用的 Hooks：</p>
+        <ul>
+          <li><code>useId</code>：生成唯一的 ID，解决服务端渲染时的 hydration 不匹配问题</li>
+          <li><code>useTransition</code>：将状态更新标记为非紧急</li>
+          <li><code>useDeferredValue</code>：延迟更新某个值，类似 debounce 但更智能</li>
+          <li><code>useSyncExternalStore</code>：安全地订阅外部数据源</li>
+          <li><code>useInsertionEffect</code>：在 DOM 变更前执行，专为 CSS-in-JS 库设计</li>
+        </ul>
+
+        <h2>实际应用建议</h2>
+        <p>在实际项目中应用 React 18 的新特性，建议遵循以下原则：</p>
+        <ul>
+          <li><strong>渐进式迁移</strong>：先切换到 createRoot，确保现有功能正常后再逐步使用新特性</li>
+          <li><strong>按需使用</strong>：不要为了用新特性而用新特性，在真正需要优化用户体验的场景才使用 Transitions</li>
+          <li><strong>性能监控</strong>：使用 React DevTools Profiler 观察并发渲染的实际效果</li>
+        </ul>
+
+        <h2>总结</h2>
+        <p>React 18 的并发模式不是一个功能，而是一种新的底层架构。它让 React 能够根据用户设备和网络状况智能地调度渲染任务，从而提供更流畅的用户体验。理解这些新特性背后的原理，有助于我们在实际项目中做出更好的技术决策。</p>
+      </div>
+    </div>
+  </article>
+
+  <script src="js/main.js"></script>
+</body>
+</html>

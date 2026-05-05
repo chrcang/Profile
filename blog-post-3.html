@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>CSS Container Queries 实战指南 - 张明的博客</title>
+  <meta name="description" content="Container Queries 让组件能够根据容器大小而非视口大小来调整样式。">
+  <meta name="theme-color" content="#2563eb">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="preload" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" as="style">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+  <!-- Navigation -->
+  <nav class="navbar" id="navbar">
+    <div class="container nav-container">
+      <a href="index.html" class="nav-logo">Portfolio</a>
+      <button class="nav-toggle" id="nav-toggle" aria-label="Toggle navigation">
+        <span class="hamburger"></span>
+      </button>
+      <ul class="nav-menu" id="nav-menu">
+        <li><a href="index.html#hero" class="nav-link" data-i18n="nav.home">首页</a></li>
+        <li><a href="index.html#projects" class="nav-link" data-i18n="nav.projects">项目经历</a></li>
+        <li><a href="index.html#skills" class="nav-link" data-i18n="nav.skills">技能</a></li>
+        <li><a href="blog.html" class="nav-link active" data-i18n="nav.blog">博客</a></li>
+        <li><a href="index.html#contact" class="nav-link" data-i18n="nav.contact">联系方式</a></li>
+      </ul>
+      <button class="lang-toggle" id="lang-toggle" aria-label="Switch language">EN</button>
+      <button class="theme-toggle" id="theme-toggle" aria-label="切换深色模式">
+        <svg class="theme-icon theme-icon--sun" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+        <svg class="theme-icon theme-icon--moon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+      </button>
+    </div>
+  </nav>
+
+  <!-- Blog Post -->
+  <article class="post">
+    <div class="container">
+      <header class="post-header">
+        <a href="blog.html" class="post-back" data-i18n="blog.back">&larr; 返回博客</a>
+        <h1 class="post-title">CSS Container Queries 实战指南</h1>
+        <div class="post-meta">
+          <time datetime="2026-01-20">2026 年 1 月 20 日</time>
+          <span class="post-meta-sep">&middot;</span>
+          <span class="post-tag">CSS</span>
+          <span class="post-meta-sep">&middot;</span>
+          <span>约 7 分钟阅读</span>
+        </div>
+      </header>
+
+      <div class="post-content">
+        <p>长期以来，我们只能通过媒体查询（Media Queries）根据视口大小来调整样式。但很多时候，组件需要根据其所在容器的大小来改变布局——这正是 Container Queries 要解决的问题。</p>
+
+        <h2>为什么需要 Container Queries？</h2>
+        <p>考虑一个卡片组件，它可能出现在侧边栏（窄容器）或主内容区（宽容器）。使用媒体查询时，我们只能根据屏幕宽度来判断，但侧边栏在大屏幕上依然很窄。Container Queries 让组件能够根据自身容器的宽度来响应：</p>
+        <pre><code>/* 定义容器 */
+.card-wrapper {
+  container-type: inline-size;
+  container-name: card;
+}
+
+/* 根据容器宽度调整布局 */
+@container card (min-width: 400px) {
+  .card {
+    display: grid;
+    grid-template-columns: 200px 1fr;
+  }
+}
+
+@container card (max-width: 399px) {
+  .card {
+    display: flex;
+    flex-direction: column;
+  }
+}</code></pre>
+
+        <h2>Container Queries 语法详解</h2>
+        <h3>定义容器</h3>
+        <p>使用 <code>container-type</code> 属性将元素定义为容器：</p>
+        <ul>
+          <li><code>inline-size</code>：在行内方向上建立查询上下文（最常用）</li>
+          <li><code>size</code>：在两个方向上都建立查询上下文</li>
+          <li><code>normal</code>：不建立查询上下文（默认值）</li>
+        </ul>
+        <p>可选的 <code>container-name</code> 用于给容器命名，避免查询匹配到错误的祖先容器。</p>
+
+        <h3>查询条件</h3>
+        <p>Container Queries 支持以下尺寸查询：</p>
+        <pre><code>@container (min-width: 300px) { ... }
+@container (max-width: 600px) { ... }
+@container (min-height: 200px) { ... }
+@container card (300px &lt;= width &lt;= 600px) { ... }</code></pre>
+
+        <h2>实际应用案例</h2>
+        <h3>响应式卡片组件</h3>
+        <p>一个经典的卡片组件，在宽容器中横向排列，窄容器中纵向堆叠：</p>
+        <pre><code>.product-card-wrapper {
+  container-type: inline-size;
+}
+
+@container (min-width: 500px) {
+  .product-card {
+    display: grid;
+    grid-template-columns: 240px 1fr;
+    gap: 1.5rem;
+  }
+  .product-card__image {
+    aspect-ratio: 1;
+  }
+}
+
+@container (max-width: 499px) {
+  .product-card {
+    display: flex;
+    flex-direction: column;
+  }
+  .product-card__image {
+    aspect-ratio: 16 / 9;
+  }
+}</code></pre>
+
+        <h3>侧边栏自适应</h3>
+        <p>在 Dashboard 布局中，侧边栏的宽度可能随用户拖拽而变化。使用 Container Queries，侧边栏内的组件可以自动适应：</p>
+        <pre><code>.sidebar {
+  container-type: inline-size;
+  resize: horizontal;
+  overflow: auto;
+}
+
+@container (min-width: 250px) {
+  .nav-item {
+    flex-direction: row;
+    gap: 0.75rem;
+  }
+}
+
+@container (max-width: 249px) {
+  .nav-item {
+    flex-direction: column;
+    align-items: center;
+  }
+  .nav-item__label {
+    font-size: 0.75rem;
+  }
+}</code></pre>
+
+        <h2>Container Queries 单位</h2>
+        <p>Container Queries 还引入了新的长度单位，相对于容器尺寸：</p>
+        <ul>
+          <li><code>cqw</code>：容器宽度的 1%</li>
+          <li><code>cqh</code>：容器高度的 1%</li>
+          <li><code>cqi</code>：容器行内尺寸的 1%</li>
+          <li><code>cqb</code>：容器块级尺寸的 1%</li>
+          <li><code>cqmin</code>：cqi 和 cqb 中较小的值</li>
+          <li><code>cqmax</code>：cqi 和 cqb 中较大的值</li>
+        </ul>
+        <pre><code>.card__title {
+  font-size: clamp(1rem, 3cqi, 1.5rem);
+}</code></pre>
+
+        <h2>兼容性与降级方案</h2>
+        <p>截至 2026 年初，Container Queries 已获得所有主流浏览器支持（Chrome 105+、Firefox 110+、Safari 16+）。对于需要支持旧版浏览器的项目，可以使用 <code>@supports</code> 提供降级方案：</p>
+        <pre><code>/* 默认使用媒体查询作为降级 */
+.card { flex-direction: column; }
+
+@media (min-width: 768px) {
+  .card { grid-template-columns: 200px 1fr; }
+}
+
+/* 支持 Container Queries 的浏览器使用更精确的规则 */
+@supports (container-type: inline-size) {
+  .card-wrapper { container-type: inline-size; }
+
+  @container (min-width: 400px) {
+    .card { grid-template-columns: 200px 1fr; }
+  }
+}</code></pre>
+
+        <h2>总结</h2>
+        <p>Container Queries 是 CSS 响应式设计的一次重大进化。它让组件真正成为独立的、可复用的单元——无论放在哪里，都能自动适应所在容器的尺寸。结合 CSS Grid、Flexbox 和 Container Query 单位，我们可以构建出更加灵活和健壮的响应式组件。</p>
+      </div>
+    </div>
+  </article>
+
+  <script src="js/main.js"></script>
+</body>
+</html>
